@@ -59,7 +59,12 @@ public class RepairRequestAssessmentService {
             }
             AssessmentMatchingHints hints = extractMatchingHints(event.data().assessment());
             repairRequest.recordAssessment(
-                    event.data().assessmentId(), hints.faultCategory(), hints.requiredSkills());
+                    event.data().assessmentId(),
+                    event.data().assessmentSchemaVersion(),
+                    event.data().assessment(),
+                    event.occurredAt(),
+                    hints.faultCategory(),
+                    hints.requiredSkills());
             repairRequest.markAssessmentCompleted();
             repairRequestRepository.saveAndFlush(repairRequest);
             saveReadyForMatchingOutbox(repairRequestId, event.data().assessmentId());

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import tools.jackson.databind.JsonNode;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -26,6 +27,9 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import com.fixforward.repairrequest.exception.InvalidRepairRequestStatusTransitionException;
 
@@ -68,6 +72,16 @@ public class RepairRequest {
 
     @Column(name = "assessment_id")
     private UUID assessmentId;
+
+    @Column(name = "assessment_schema_version", length = 20)
+    private String assessmentSchemaVersion;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "assessment_payload", columnDefinition = "jsonb")
+    private JsonNode assessmentPayload;
+
+    @Column(name = "assessment_generated_at")
+    private Instant assessmentGeneratedAt;
 
     @Column(name = "fault_category", length = 100)
     private String faultCategory;
@@ -140,8 +154,21 @@ public class RepairRequest {
         this.requestedAppointmentEnd = end;
     }
 
-    public void recordAssessment(UUID assessmentId, String faultCategory, List<String> requiredSkills) {
+    public void recordAssessment(
+            UUID assessmentId,
+            String assessmentSchemaVersion,
+            JsonNode assessmentPayload,
+            Instant assessmentGeneratedAt,
+            String faultCategory,
+            List<String> requiredSkills) {
+        if (assessmentId == null || assessmentSchemaVersion == null || assessmentSchemaVersion.isBlank()
+                || assessmentPayload == null || !assessmentPayload.isObject() || assessmentGeneratedAt == null) {
+            throw new IllegalArgumentException("A valid completed assessment is required.");
+        }
         this.assessmentId = assessmentId;
+        this.assessmentSchemaVersion = assessmentSchemaVersion;
+        this.assessmentPayload = assessmentPayload.deepCopy();
+        this.assessmentGeneratedAt = assessmentGeneratedAt;
         this.faultCategory = faultCategory;
         this.requiredSkills.clear();
         if (requiredSkills != null) this.requiredSkills.addAll(requiredSkills);
@@ -158,6 +185,11 @@ public class RepairRequest {
     public Instant getRequestedAppointmentStart() { return requestedAppointmentStart; }
     public Instant getRequestedAppointmentEnd() { return requestedAppointmentEnd; }
     public UUID getAssessmentId() { return assessmentId; }
+    public String getAssessmentSchemaVersion() { return assessmentSchemaVersion; }
+    public JsonNode getAssessmentPayload() {
+        return assessmentPayload == null ? null : assessmentPayload.deepCopy();
+    }
+    public Instant getAssessmentGeneratedAt() { return assessmentGeneratedAt; }
     public String getFaultCategory() { return faultCategory; }
     public List<String> getRequiredSkills() { return requiredSkills; }
     public RepairRequestStatus getStatus() { return status; }

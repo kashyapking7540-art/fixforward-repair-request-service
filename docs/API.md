@@ -276,6 +276,8 @@ Authorization: Bearer <access-token>
 
 Returns HTTP `200 OK` and an array of repair request responses, ordered newest first. An empty history returns `[]`.
 
+After a successful AI completion event is persisted, each response includes `aiAssessment` with its ID, schema version, generation time and customer-facing summary. Before completion, `aiAssessment` is `null`. The summary omits matching-only fields such as fault category and required technician skills. Assessment content is advisory and possible causes are unconfirmed.
+
 ### Get one request from the authenticated customer's history
 
 ```http
@@ -284,6 +286,8 @@ Authorization: Bearer <access-token>
 ```
 
 Returns HTTP `200 OK` and the repair request response when it belongs to the authenticated customer. A missing request and a request owned by another customer both return HTTP `404 Not Found`, so the API does not reveal whether another customer's request exists.
+
+The response's optional `aiAssessment` uses the same customer-facing summary shape as the history endpoint.
 
 ## 8. Matching eligibility (K4.16)
 

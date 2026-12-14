@@ -742,10 +742,33 @@ class FixforwardRepairRequestServiceApplicationTests {
                                 UUID.randomUUID(),
                                 UUID.randomUUID(),
                                 "2",
-                                objectMapper.readTree("{}"))));
+                                objectMapper.readTree("""
+                                        {
+                                          "faultSummary": "The washing machine may have a restricted drain path.",
+                                          "possibleCauses": [
+                                            {"cause": "Blocked filter", "reasoning": "Debris can restrict drainage.", "confidence": 0.8}
+                                          ],
+                                          "urgency": "MODERATE",
+                                          "troubleshootingGuidance": ["Check the drain filter."],
+                                          "missingInformation": [],
+                                          "followUpQuestions": [],
+                                          "recommendedNextSteps": ["Arrange an inspection."],
+                                          "safetyWarnings": ["Disconnect power before inspection."],
+                                          "confidence": 0.8,
+                                          "uncertaintyNotes": "An on-site inspection is required.",
+                                          "faultCategory": "PLUMBING",
+                                          "requiredSkills": ["appliance diagnostics"]
+                                        }
+                                        """))));
         assertThat(repairRequestRepository.findById(savedRequest.getId())
                 .orElseThrow().getStatus())
                 .isEqualTo(RepairRequestStatus.READY_FOR_MATCHING);
+        var customerResponse = repairRequestService.getCustomerRepairRequest(
+                savedRequest.getCustomerId(), savedRequest.getId());
+        assertThat(customerResponse.aiAssessment()).isNotNull();
+        assertThat(customerResponse.aiAssessment().summary().path("faultSummary").asString())
+                .isEqualTo("The washing machine may have a restricted drain path.");
+        assertThat(customerResponse.aiAssessment().summary().has("requiredSkills")).isFalse();
 
         var readinessOutbox = eventOutboxRepository
                 .findByEventTypeAndRepairRequestId(

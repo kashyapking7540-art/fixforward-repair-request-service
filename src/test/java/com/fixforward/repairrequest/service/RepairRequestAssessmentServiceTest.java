@@ -56,6 +56,10 @@ class RepairRequestAssessmentServiceTest {
 
         assertThat(request.getStatus()).isEqualTo(RepairRequestStatus.READY_FOR_MATCHING);
         assertThat(request.getAssessmentId()).isNotNull();
+        assertThat(request.getAssessmentSchemaVersion()).isEqualTo("2");
+        assertThat(request.getAssessmentPayload().path("faultSummary").asString())
+                .isEqualTo("The washer is not draining.");
+        assertThat(request.getAssessmentGeneratedAt()).isNotNull();
         assertThat(request.getFaultCategory()).isEqualTo("DRAINAGE");
         assertThat(request.getRequiredSkills())
                 .containsExactly("washing-machine-repair", "drainage");
@@ -128,6 +132,18 @@ class RepairRequestAssessmentServiceTest {
                         id, UUID.randomUUID(), UUID.randomUUID(), "2",
                         objectMapper.readTree("""
                                 {
+                                  "faultSummary": "The washer is not draining.",
+                                  "possibleCauses": [
+                                    {"cause": "Blocked drain filter", "reasoning": "Debris can restrict drainage.", "confidence": 0.8}
+                                  ],
+                                  "urgency": "MODERATE",
+                                  "troubleshootingGuidance": ["Check the drain filter."],
+                                  "missingInformation": [],
+                                  "followUpQuestions": [],
+                                  "recommendedNextSteps": ["Arrange an inspection."],
+                                  "safetyWarnings": ["Disconnect power before inspection."],
+                                  "confidence": 0.8,
+                                  "uncertaintyNotes": "An on-site inspection is required.",
                                   "faultCategory": "DRAINAGE",
                                   "requiredSkills": ["washing-machine-repair", "drainage"]
                                 }

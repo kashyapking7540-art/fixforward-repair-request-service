@@ -18,7 +18,8 @@ public record RepairRequestResponse(
         List<UUID> attachmentDocumentIds,
         FaultDetailsResponse faultDetails,
         LocalDateTime createdAt,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        RepairAssessmentSummaryResponse aiAssessment
 ) {
 
     public static RepairRequestResponse from(RepairRequest request) {
@@ -33,7 +34,8 @@ public record RepairRequestResponse(
                 List.copyOf(request.getAttachmentDocumentIds()),
                 FaultDetailsResponse.from(request.getFaultDetails()),
                 request.getCreatedAt(),
-                request.getUpdatedAt()
+                request.getUpdatedAt(),
+                RepairAssessmentSummaryResponse.from(request)
         );
     }
 }
